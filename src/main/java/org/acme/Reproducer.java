@@ -18,14 +18,17 @@ public class Reproducer {
     private final GreetingClient greetingClient;
     private final ColdClient coldClient;
     private final NoBeanParamClient noBeanParamClient;
+    private final PathParamClient pathParamClient;
 
     public Reproducer(
             @RestClient GreetingClient greetingClient,
             @RestClient ColdClient coldClient,
-            @RestClient NoBeanParamClient noBeanParamClient) {
+            @RestClient NoBeanParamClient noBeanParamClient,
+            @RestClient PathParamClient pathParamClient) {
         this.greetingClient = greetingClient;
         this.coldClient = coldClient;
         this.noBeanParamClient = noBeanParamClient;
+        this.pathParamClient = pathParamClient;
     }
 
     void onStart(@Observes StartupEvent event) {
@@ -45,6 +48,13 @@ public class Reproducer {
                 () -> this.coldClient.greet(new MyBeanParam("secret")));
         run("  commonPool, no @BeanParam", ForkJoinPool.commonPool(),
                 () -> this.noBeanParamClient.greet());
+
+        System.out.println();
+        System.out.println("=== 3. @PathParam of an application type, bean already created on a good thread ===");
+        run("  main thread (warms the bean)", Runnable::run,
+                () -> this.pathParamClient.greet(Kind.FORMAL));
+        run("  commonPool (same bean)", ForkJoinPool.commonPool(),
+                () -> this.pathParamClient.greet(Kind.FORMAL));
         System.out.println();
     }
 
